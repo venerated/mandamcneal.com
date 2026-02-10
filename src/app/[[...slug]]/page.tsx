@@ -13,57 +13,67 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string[] }>
 }) {
-  if (!process.env.NEXT_PUBLIC_BASE_URL)
-    throw new Error('Public base URL missing.')
-  const { isEnabled } = await draftMode()
-  const preview = isEnabled || process.env.NODE_ENV === 'development'
-  const gqlClient = preview ? previewClient : client
+  try {
+    if (!process.env.NEXT_PUBLIC_BASE_URL)
+      throw new Error('Public base URL missing.')
+    const { isEnabled } = await draftMode()
+    const preview = isEnabled || process.env.NODE_ENV === 'development'
+    const gqlClient = preview ? previewClient : client
 
-  const { slug } = await params
-  const slugAsString = slug?.length ? `/${slug.join('/')}` : '/'
-  const { pageBuilderCollection } = await gqlClient.pageBuilder({
-    slug: slugAsString,
-    preview,
-  })
-  const page = pageBuilderCollection?.items[0]
+    const { slug } = await params
+    const slugAsString = slug?.length ? `/${slug.join('/')}` : '/'
+    const { pageBuilderCollection } = await gqlClient.pageBuilder({
+      slug: slugAsString,
+      preview,
+    })
+    const page = pageBuilderCollection?.items[0]
 
-  const metadata: Metadata = {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL!),
-    alternates: { canonical: slugAsString },
+    const metadata: Metadata = {
+      metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL!),
+      alternates: { canonical: slugAsString },
+    }
+
+    metadata.title = page?.title
+      ? `Amanda McNeal | ${page.title}`
+      : `Amanda McNeal`
+    if (page?.description) metadata.description = page.description
+
+    return metadata
+  } catch (error) {
+    console.error('generateMetadata error:', error)
+    throw error
   }
-
-  metadata.title = page?.title
-    ? `Amanda McNeal | ${page.title}`
-    : `Amanda McNeal`
-  if (page?.description) metadata.description = page.description
-
-  return metadata
 }
 
 export const dynamicParams = false
 export async function generateStaticParams(): Promise<{ slug: string[] }[]> {
-  const preview = process.env.NODE_ENV === 'development'
-  const gqlClient = preview ? previewClient : client
-  const { pageBuilderCollection } = await gqlClient.pageBuilderCollectionList({
-    preview,
-  })
-
-  if (!pageBuilderCollection?.items) throw new Error('No pages found')
-
-  // Map each page.slug (a string like "blog/my-post") into string[] segments
-  const routes = pageBuilderCollection.items
-    .filter((page): page is NonNullable<typeof page> => Boolean(page?.slug))
-    .map((page) => {
-      const slugArray = page
-        .slug!.split('/')
-        .filter((segment) => segment.length > 0)
-      return { slug: slugArray }
+  try {
+    const preview = process.env.NODE_ENV === 'development'
+    const gqlClient = preview ? previewClient : client
+    const { pageBuilderCollection } = await gqlClient.pageBuilderCollectionList({
+      preview,
     })
 
-  // Include the root path so "/" is generated
-  routes.push({ slug: [] })
+    if (!pageBuilderCollection?.items) throw new Error('No pages found')
 
-  return routes
+    // Map each page.slug (a string like "blog/my-post") into string[] segments
+    const routes = pageBuilderCollection.items
+      .filter((page): page is NonNullable<typeof page> => Boolean(page?.slug))
+      .map((page) => {
+        const slugArray = page
+          .slug!.split('/')
+          .filter((segment) => segment.length > 0)
+        return { slug: slugArray }
+      })
+
+    // Include the root path so "/" is generated
+    routes.push({ slug: [] })
+
+    return routes
+  } catch (error) {
+    console.error('generateStaticParams error:', error)
+    throw error
+  }
 }
 
 export default async function Page({
@@ -71,29 +81,35 @@ export default async function Page({
 }: {
   params: Promise<{ slug: string[] }>
 }) {
-  const { isEnabled } = await draftMode()
-  const preview = isEnabled || process.env.NODE_ENV === 'development'
-  const gqlClient = preview ? previewClient : client
+  try {
+    const { isEnabled } = await draftMode()
+    const preview = isEnabled || process.env.NODE_ENV === 'development'
+    const gqlClient = preview ? previewClient : client
 
-  const { slug } = await params
-  const slugAsString = slug?.length ? `/${slug.join('/')}` : '/'
-  const { pageBuilderCollection } = await gqlClient.pageBuilder({
-    slug: slugAsString,
-    preview,
-  })
-  const page = pageBuilderCollection?.items[0]
-  const blocks = page?.blocksCollection
+    const { slug } = await params
+    const slugAsString = slug?.length ? `/${slug.join('/')}` : '/'
+    console.log('Rendering page:', slugAsString)
+    const { pageBuilderCollection } = await gqlClient.pageBuilder({
+      slug: slugAsString,
+      preview,
+    })
+    const page = pageBuilderCollection?.items[0]
+    const blocks = page?.blocksCollection
 
-  const isArticle = page?.copy && slug.includes('blog')
+    const isArticle = page?.copy && slug.includes('blog')
 
-  if (!page) {
-    notFound()
+    if (!page) {
+      notFound()
+    }
+
+    return (
+      <div className={styles.wrap}>
+        {blocks?.items?.length ? <BlockResolver data={blocks?.items} /> : null}
+        {isArticle ? <Article data={page} /> : null}
+      </div>
+    )
+  } catch (error) {
+    console.error('Page render error:', error)
+    throw error
   }
-
-  return (
-    <div className={styles.wrap}>
-      {blocks?.items?.length ? <BlockResolver data={blocks?.items} /> : null}
-      {isArticle ? <Article data={page} /> : null}
-    </div>
-  )
 }
