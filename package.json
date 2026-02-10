@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "NODE_ENV=development next dev --turbopack",
     "build": "NODE_ENV=production next build",
-    "start": "next start",
+    "serve": "npx serve@latest out",
     "lint": "next lint",
     "type-check": "tsc",
     "graphql-codegen:generate": "graphql-codegen -r dotenv/config --config codegen.ts",
@@ -16,6 +16,8 @@
     "@vercel/speed-insights": "^1.2.0",
     "date-fns": "^4.1.0",
     "graphql": "^16.11.0",
+    "graphql-request": "^7.4.0",
+    "graphql-tag": "^2.12.6",
     "next": "15.3.3",
     "next-themes": "^0.4.6",
     "normalize.css": "^8.0.1",
@@ -49,8 +51,8 @@
     "sass": "^1.89.2",
     "typescript": "^5.8.3"
   },
-  "packageManager": "yarn@4.9.2",
   "engines": {
-    "node": "22.x"
-  }
+    "node": "24.x"
+  },
+  "packageManager": "pnpm@10.29.2+sha512.bef43fa759d91fd2da4b319a5a0d13ef7a45bb985a3d7342058470f9d2051a3ba8674e629672654686ef9443ad13a82da2beb9eeb3e0221c87b8154fff9d74b8"
 }
